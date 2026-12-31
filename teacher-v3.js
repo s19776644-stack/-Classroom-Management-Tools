@@ -30,13 +30,33 @@ async function oneClickPresent(){let target=roster().filter(s=>!s.attendance[att
 function homeworkSorted(){return [...state.assignments].reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function homeworkState(s,a){let h=s.homework[a.id]||{},missing=h.submission==="未繳交",correction=h.correction==="待訂正",submitted=["已繳交","補交"].includes(h.submission),corrected=["已完成","免訂正"].includes(h.correction);return {missing,correction,submitted,corrected,submission:h.submission||"未登記",correctionStatus:h.correction||"未登記"}}
 function homeworkTile(s,a){let h=homeworkState(s,a),cls=h.missing&&h.correction?"both":h.missing?"missing":h.correction?"correct":h.submitted||h.corrected?"resolved":"",status=h.missing&&h.correction?"缺＋訂":h.missing?"缺交":h.correction?"訂正":"";return seatTile(s,"toggleHomework:"+a.id+":"+s.seat,cls,status)}
-function homeworkPanels(){let all=homeworkSorted(),r=roster();if(chosenHomework){chosenHomework=chosenHomework.filter(x=>all.some(a=>a.id===x));if(!chosenHomework.length)chosenHomework=null}let visible=chosenHomework?chosenHomework.map(x=>all.find(a=>a.id===x)).filter(Boolean):all;let pages=Math.max(1,Math.ceil(visible.length/4));homeworkPage=Math.min(homeworkPage,pages-1);let as=visible.slice(homeworkPage*4,homeworkPage*4+4);let tools=btn("＋ 新增作業","addHomeworkV3","")+btn("選擇顯示作業","pickHomework")+btn("個人缺交／訂正清單","personalHomework","light");if(pages>1)tools+=btn("上一頁","homePrev","small secondary")+'<span>'+ (homeworkPage+1)+' / '+pages+'</span>'+btn("下一頁","homeNext","small secondary");
+function homeworkPanels(){let all=homeworkSorted(),r=roster();if(chosenHomework){chosenHomework=chosenHomework.filter(x=>all.some(a=>a.id===x));if(!chosenHomework.length)chosenHomework=null}let visible=chosenHomework?chosenHomework.map(x=>all.find(a=>a.id===x)).filter(Boolean):all;let pages=Math.max(1,Math.ceil(visible.length/4));homeworkPage=Math.min(homeworkPage,pages-1);let as=visible.slice(homeworkPage*4,homeworkPage*4+4);let tools=btn("＋ 新增作業","addHomeworkV3","")+btn("編輯／刪除作業","manageHomework","secondary private-only")+btn("選擇顯示作業","pickHomework")+btn("個人缺交／訂正清單","personalHomework","light");if(pages>1)tools+=btn("上一頁","homePrev","small secondary")+'<span>'+ (homeworkPage+1)+' / '+pages+'</span>'+btn("下一頁","homeNext","small secondary");
 if(!as.length)return board("作業與訂正","新增作業即可開始記錄每位學生。",tools,empty("目前沒有作業"));
 let mode='<div class="homework-mode"><button class="btn missing-mode secondary '+(homeIssue==="submission"?"active":"")+'" data-action="issueMode:submission">標記缺交</button><button class="btn correction-mode secondary '+(homeIssue==="correction"?"active":"")+'" data-action="issueMode:correction">標記待訂正</button><span class="hint">再次點選相同狀態＝補交／訂正完成；未標記不等於已繳交。</span></div>';
 let panels=as.map(a=>{let m=r.filter(s=>homeworkState(s,a).missing).length,c=r.filter(s=>homeworkState(s,a).correction).length;return '<article class="task-panel homework-panel"><header><div><h3 title="'+esc(a.title)+'">'+esc(a.title)+'</h3><small>'+esc(a.date||"")+'</small></div><div class="issue-summary"><span class="issue-count">缺 '+m+'</span><span class="issue-count correction">訂 '+c+'</span></div></header>'+grid(r.map(s=>homeworkTile(s,a)),"task")+'</article>'});
 return board("作業與訂正","每頁最多四項作業；點座號標記學生缺交或待訂正。",tools,mode+'<div class="task-board homework-panels" data-count="'+as.length+'" style="--task-cols:'+(as.length===1?1:2)+';--task-rows:'+(as.length<=2?1:2)+'">'+panels.join("")+'</div>')}
 function chooseHomeworkModal(){let all=homeworkSorted(),active=chosenHomework||all.slice(homeworkPage*4,homeworkPage*4+4).map(a=>a.id);if(!all.length)return toast("先新增作業");modal("選擇白板顯示作業",'<p class="muted">可任意選擇最多四項，其他作業的紀錄仍保留。</p><form id="homePicker" class="form-stack"><div class="assignment-picker-list">'+all.map(a=>'<label><input type="checkbox" value="'+esc(a.id)+'" '+(active.includes(a.id)?"checked":"")+'><span class="name"><strong>'+esc(a.title)+'</strong><small>'+esc(a.date||"")+'</small></span></label>').join("")+'</div><div class="actions"><button class="btn">顯示選擇的作業</button>'+btn("恢復全部依日期分頁","showAllHomework","secondary")+'</div></form>');$("#homePicker").onsubmit=e=>{e.preventDefault();let list=[...e.currentTarget.querySelectorAll("input:checked")].map(x=>x.value);if(list.length<1||list.length>4)return toast("請選擇 1 至 4 項作業");chosenHomework=list;homeworkPage=0;closeModal();render()}}
 function addHomework(){formModal("新增作業",field("作業名稱",'<input name="title" maxlength="100" required>')+field("日期",'<input name="date" type="date" required value="'+day()+'">'),async f=>{let name=String(f.get("title")).trim();if(!name){toast("請輸入作業名稱");return false}let ok=await saveMutation(()=>{let a={id:id(),title:name,date:String(f.get("date"))};state.assignments.push(a);selectedAssignment=a.id});if(ok){homeworkView="board";chosenHomework=null;homeworkPage=0}return ok})}
+// Rename assignments without changing their IDs; deletion removes only that assignment's records.
+function manageHomeworkModal(){
+ if(screenMode){toast("請先退出電子白板模式，再管理作業");return}
+ const all=homeworkSorted();modal("編輯／刪除作業",'<p class="muted">修改名稱與日期會保留學生的繳交及訂正紀錄。若只是暫時不顯示，請用「選擇顯示作業」。</p><div class="checklist">'+(all.length?all.map(a=>'<div class="check-item"><div><strong>'+esc(a.title)+'</strong><small style="display:block">'+esc(a.date||"")+'</small></div><div class="actions">'+btn("編輯","editHomework:"+esc(a.id),"small secondary")+btn("刪除","deleteHomework:"+esc(a.id),"small danger")+'</div></div>').join(""):empty("目前沒有作業"))+'</div>');
+}
+async function updateHomeworkAssignment(aid,title,date){
+ if(screenMode)return false;const a=state.assignments.find(a=>a.id===aid);title=String(title||"").trim();date=String(date||"");if(!a||!title||title.length>100||!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("請填寫有效的作業名稱和日期");return false}
+ return saveMutation(()=>{a.title=title;a.date=date});
+}
+function editHomeworkModal(aid){
+ if(screenMode)return;const a=state.assignments.find(x=>x.id===aid);if(!a)return;
+ formModal("編輯作業",field("作業名稱",'<input name="title" maxlength="100" required value="'+esc(a.title)+'">')+field("日期",'<input name="date" type="date" required value="'+esc(a.date||day())+'">'),async f=>updateHomeworkAssignment(aid,f.get("title"),f.get("date")));
+}
+async function deleteHomeworkAssignment(aid){
+ if(screenMode){toast("請先退出電子白板模式，再管理作業");return false}const a=state.assignments.find(x=>x.id===aid);if(!a)return false;
+ const affected=Object.values(state.students).filter(t=>Object.hasOwn(t.homework||{},aid)).length;
+ if(!confirm("確定刪除作業「"+a.title+"」？\n此作業及其 "+affected+" 位學生的繳交、缺交與訂正紀錄將被移除，其他作業不受影響。若只是暫時不顯示，請取消並使用選擇顯示作業。"))return false;
+ if(!await saveMutation(()=>{state.assignments=state.assignments.filter(x=>x.id!==aid);for(const t of Object.values(state.students))if(t.homework)delete t.homework[aid]}))return false;
+ if(selectedAssignment===aid)selectedAssignment="";if(chosenHomework){chosenHomework=chosenHomework.filter(x=>x!==aid);if(!chosenHomework.length)chosenHomework=null}homeworkPage=0;personalPage=0;render();manageHomeworkModal();toast("作業及相關紀錄已刪除；家長預覽需重新更新");return true;
+}
 function personalEntries(s){return homeworkSorted().map(a=>({a,...homeworkState(s,a)})).filter(x=>x.missing||x.correction||x.submitted||x.corrected).sort((a,b)=>Number(b.missing||b.correction)-Number(a.missing||a.correction))}
 function personalHomeworkV3(){if(!activeSeatNumbers(state).includes(personalSeat))personalSeat=roster()[0]?.seat||1;let s=state.students[personalSeat],all=personalEntries(s),missing=all.filter(x=>x.missing).length,cor=all.filter(x=>x.correction).length,done=all.filter(x=>!x.missing&&!x.correction&&(x.submitted||x.corrected)).length;let items=all.filter(x=>personalFilter==="pending"?x.missing||x.correction:personalFilter==="done"?!x.missing&&!x.correction&&(x.submitted||x.corrected):true),perPage=6,pages=Math.max(1,Math.ceil(items.length/perPage));personalPage=Math.min(personalPage,pages-1);let shown=items.slice(personalPage*perPage,personalPage*perPage+perPage);
 let header='<div class="personal-header"><div class="actions">'+avatar({avatar:s.avatar})+'<div><h2>'+s.seat+' 號｜我的作業清單</h2><small>僅顯示這位學生已標記的紀錄</small></div></div><div class="actions"><span class="personal-badge missing">缺交 '+missing+'</span><span class="personal-badge correction">待訂正 '+cor+'</span><span class="personal-badge done">完成 '+done+'</span></div></div>';
@@ -55,6 +75,9 @@ case "drawNow":startDraw();return;
 case "oneClickPresent":return oneClickPresent();
 case "multiLeave":leaveModal();return;
 case "addHomeworkV3":addHomework();return;
+case "manageHomework":manageHomeworkModal();return;
+case "editHomework":editHomeworkModal(n);return;
+case "deleteHomework":return deleteHomeworkAssignment(n);
 case "pickHomework":chooseHomeworkModal();return;
 case "showAllHomework":chosenHomework=null;homeworkPage=0;closeModal();render();return;
 case "homePrev":homeworkPage=Math.max(0,homeworkPage-1);render();return;
