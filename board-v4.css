@@ -1,0 +1,57 @@
+/* The original projection board is the home screen. The shell is reduced to a touch-friendly ribbon. */
+.home-projector .shell{display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow:hidden;gap:0}
+.home-projector .sidebar{position:static;width:100%;height:auto;min-height:0;max-height:none;box-sizing:border-box;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 9px;padding:7px 10px;background:linear-gradient(115deg,#eefaff,#fff 58%,#e7f4fd);border:0;border-bottom:2px solid #bedceb;box-shadow:none;overflow:visible;flex:none}
+.home-projector .sidebar .brand,.home-projector .nav-title,.home-projector .side-bottom,.home-projector .sidebar a[href^="classroom.html"]{display:none}
+.home-projector .sidebar nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center}
+.home-projector .sidebar nav button,.home-projector .sidebar .navlink{width:auto;white-space:nowrap;min-width:0;padding:7px 10px;font-size:clamp(14px,1.25vw,21px);border:1.5px solid #b5d8ed;border-radius:11px;background:#fff;color:#345c78;line-height:1.15;min-height:38px}
+.home-projector .sidebar nav button.active{background:#d8effc;color:#1b638e;border-color:#6ba9d0}
+.home-projector .work{display:flex;flex-direction:column;height:auto;min-height:0;flex:1;overflow:hidden}
+.home-projector .topbar{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:0;padding:5px 14px;flex:none}
+.home-projector .topbar h1{font-size:clamp(19px,1.7vw,29px);line-height:1.15;margin:0}
+.home-projector .topbar .crumb,.home-projector #dateText,.home-projector footer{display:none}
+.home-projector .topbar .btn{font-size:clamp(13px,1.05vw,17px);padding:5px 9px}
+.home-projector #main{display:flex;flex-direction:column;padding:0;max-width:none;width:100%;margin:0;flex:1;min-height:0;overflow:hidden}
+.home-projector #main>.notice{border-radius:0;margin:0;font-size:12px;padding:3px 10px;line-height:1.15;flex:none}
+.home-stage{flex:1;min-height:0;display:flex;width:100%}
+.home-stage iframe{display:block;width:100%;height:100%;border:0;flex:1;min-height:0;background:#eaf7ff}
+.home-projector.screen-on .sidebar{display:flex!important}
+.home-projector.screen-on .topbar{display:flex!important}
+.home-projector.screen-on .topbar .private-only{display:none!important}
+.roster-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-height:47vh;overflow:auto;padding:5px}
+.roster-choice{position:relative;display:block;cursor:pointer}
+.roster-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.roster-choice span{display:flex;justify-content:center;align-items:center;min-height:42px;font-size:23px;font-weight:700;border:2px solid #c4d7e3;background:#f3f6fa;color:#647687;border-radius:10px}
+.roster-choice input:checked+span{background:#d7f5e8;border-color:#65ba9a;color:#22694f}
+.roster-choice input:focus-visible+span{outline:3px solid #3177a5;outline-offset:1px}
+.roster-choice input:disabled+span{opacity:.35}
+.roster-summary{font-size:23px;color:#2c6e93;font-weight:700;padding:8px 12px;background:#e7f5ff;border-radius:10px}
+.task-v4 .task-panel{border:2px solid #719aba;border-radius:23px;box-shadow:0 4px 0 #a4c8df70;background:linear-gradient(160deg,#eaf7ff,#fff 45%);overflow:hidden}
+.task-v4 .task-color-1{background:linear-gradient(160deg,#e9f9ee,#fff 45%);border-color:#77b6a0}
+.task-v4 .task-color-2{background:linear-gradient(160deg,#fff4d7,#fff 45%);border-color:#d4b66c}
+.task-v4 .task-color-3{background:linear-gradient(160deg,#f5e9ff,#fff 45%);border-color:#b6abd6}
+.task-v4 header{gap:5px;flex-wrap:wrap}
+.task-v4 .task-progress{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:clamp(15px,1.5vw,23px);color:#326381}
+.task-v4 .task-progress-line{position:relative;overflow:visible;background:#dcebf4;border:1.5px solid #a2c5d9;border-radius:20px;height:12px}
+.task-v4 .task-progress-line i{background:linear-gradient(90deg,#86d6bf,#72c0e5);border-radius:20px;height:100%}
+.task-runner{position:absolute;top:50%;transform:translateY(-50%);font-size:24px;color:#d39324;line-height:1;text-shadow:0 1px #fff}
+.task-v4 .seat-button{border:2px solid #b2cce0;background:#fff;border-radius:13px;box-shadow:0 2px 0 #cfdfed}
+.task-v4 .seat-button.done{background:#cff3de;border-color:#62b68e;color:#246a4d;box-shadow:0 2px 0 #a5dbbb}
+.task-v4 .exempt-seat{background:#e9edf0;color:#7e8c96;opacity:.72;box-shadow:none}
+.task-left{font-size:clamp(13px,1.1vw,18px);color:#536b7b;line-height:1.15;overflow-wrap:anywhere;flex:none}
+.task-v4[data-count="3"] .task-panel:last-child{grid-column:1/-1}
+.reminder-v4 h2{font-size:clamp(28px,2.6vw,44px)}
+.reminder-v4 .category-list{display:grid;grid-template-columns:1fr;gap:15px}
+.reminder-v4 .reminder-card{border:2px solid #a8cde5;border-radius:22px;padding:15px;background:#f4fbff;box-shadow:0 4px 0 #c9e4f1}
+.reminder-category{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.reminder-category h3{font-size:clamp(26px,2.4vw,39px);color:#337eab;margin:0}
+.reminder-row{display:grid;grid-template-columns:minmax(170px,.9fr) minmax(180px,1.4fr) auto;gap:12px;align-items:center;border:2px solid #c3dce9;background:#fff;border-radius:16px;padding:13px 15px;margin:8px 0}
+.reminder-row.finished{background:#f0fff5;border-color:#95d2aa}
+.reminder-title strong{display:block;font-size:clamp(24px,2.3vw,37px);line-height:1.14;color:#305671;overflow-wrap:anywhere}
+.reminder-meta{font-size:clamp(17px,1.4vw,24px);color:#547993;margin-top:5px}
+.reminder-private{white-space:pre-wrap;font-size:16px;color:#526e80;overflow-wrap:anywhere}
+.reminder-seats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.reminder-seat{border:2px solid #94bbd8;border-radius:13px;padding:9px 15px;min-width:60px;min-height:50px;background:#eaf6ff;color:#2d5c81;font:inherit;font-size:clamp(23px,2.1vw,35px);font-weight:700;cursor:pointer}
+.reminder-seat.done{background:#c9f1d9;border-color:#66b98d;color:#226b49}
+.screen-on .reminder-row{grid-template-columns:minmax(170px,.9fr) minmax(180px,1.4fr)}
+@media(max-width:1000px){.home-projector .shell{height:auto;min-height:100dvh;overflow:visible}.home-projector .work{overflow:visible}.home-stage{height:max(650px,75dvh);min-height:650px;flex:auto}.home-projector .sidebar nav{justify-content:flex-start}.home-projector .topbar{flex-wrap:wrap}.reminder-row,.screen-on .reminder-row{grid-template-columns:1fr}.roster-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1001px) and (max-height:800px){.task-v4 .task-panel{padding:6px;gap:4px}.task-v4 .seat-button{border-radius:9px}.task-v4 .task-progress-line{height:8px}.task-runner{font-size:18px}.task-v4 .task-left{font-size:12px}}

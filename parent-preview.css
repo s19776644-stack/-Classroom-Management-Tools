@@ -1,0 +1,16 @@
+/* Use the same original sky-blue theme. Parent display is a separate viewing surface. */
+.parent-preview-mode .shell{display:block;height:auto;min-height:100dvh;overflow:visible}
+.parent-preview-mode .sidebar,.parent-preview-mode .topbar,.parent-preview-mode .work>footer{display:none}
+.parent-preview-mode .work{width:100%;height:auto;min-height:100vh;display:block;overflow:visible}
+.parent-preview-mode #main{max-width:none;width:100%;height:auto;margin:0;padding:0;display:block;overflow:visible}
+.preview-family-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 5vw;border-bottom:1.5px solid #c2ddec;background:#f7fcff}
+.preview-family-header .brand{margin:0}
+.preview-family-main{max-width:1200px;margin:0 auto;padding:22px clamp(12px,3vw,30px) 50px}
+.preview-family-main .metric-grid{margin-top:16px}
+.preview-family-main .section-head{margin-top:24px}
+.preview-family-main .parent-hero{border:1.5px solid #b3d2e8}
+.preview-family-main .parent-hero h1{font-size:clamp(26px,3vw,37px)}
+.preview-family-main .notice{font-size:16px}
+.preview-family-main .table-wrap{max-width:100%;overflow:auto}
+.preview-family-main .chart-bars{margin-top:13px}
+@media(max-width:640px){.preview-family-header{gap:8px;padding:9px}.preview-family-header .brand{font-size:18px}.preview-family-header .btn{font-size:14px;padding:7px 9px}.preview-family-header .brand small{font-size:10px}.preview-family-main .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-family-main .parent-hero .pet{width:74px;height:74px}}
