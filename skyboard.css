@@ -54,7 +54,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sky-track{height:8px;border-radius:12px;background:#d1e9e0;overflow:hidden}.sky-track i{height:100%;display:block;background:linear-gradient(90deg,#70beac,#81c8e6);border-radius:12px}
 .sky-lunch-preview{padding-top:9px;margin-top:8px;border-top:1px dashed #c4dcec}
 .sky-lunch-preview h3{font-size:clamp(19px,1.7vw,27px)}
-.sky-lunch-seats{display:flex;gap:5px;flex-wrap:wrap;max-height:88px;overflow:auto}.sky-lunch-seats span,.sky-lunch-large span{display:grid;place-items:center;min-width:32px;height:32px;background:#e2f1ff;border:1.5px solid #afd1e9;color:#265c85;font-size:clamp(17px,1.45vw,23px);font-weight:bold;border-radius:50%}.sky-lunch-preview small{font-size:13px;color:#64869b}
+.sky-lunch-preview{flex:none}
+.sky-lunch-roles{display:grid;gap:5px}
+.sky-lunch-role{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 6px;border:1px solid #d4e5f1;border-radius:10px;background:#f4faff}
+.sky-lunch-role-label{flex:0 0 auto;min-width:62px;display:grid;text-align:left;gap:1px;border:0;background:transparent;color:#285e89;font:inherit;cursor:pointer;padding:0;line-height:1.15}
+.sky-lunch-role-label strong{font-size:clamp(17px,1.45vw,23px);white-space:nowrap}.sky-lunch-role-label small{font-size:11px;color:#53788e}
+.sky-lunch-seats{display:flex;flex:1;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.sky-lunch-seats span,.sky-lunch-large span{display:grid;place-items:center;width:clamp(25px,2.1vw,35px);height:clamp(25px,2.1vw,35px);background:#e2f1ff;border:1.5px solid #afd1e9;color:#265c85;font-size:clamp(17px,1.45vw,23px);font-weight:bold;border-radius:50%;line-height:1}
+.sky-lunch-unset{color:#647f91;font-size:clamp(13px,1.1vw,17px)}
+.role-fruit{background:#f1f9f0;border-color:#d1e6d0}.role-fruit .sky-lunch-seats span{background:#ddf0d8;border-color:#a9d0a4;color:#386a3d}
+.role-cart{background:#fff8e9;border-color:#f0dfbb}.role-cart .sky-lunch-seats span{background:#ffedc4;border-color:#dfc68f;color:#805e24}
+.lunch-role-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.lunch-role-tab{display:grid;gap:3px;justify-items:center;padding:8px 3px;border:1.5px solid #b9d7ec;border-radius:12px;background:#f0f8ff;color:#285e89;font:inherit;cursor:pointer}
+.lunch-role-tab strong{font-size:clamp(17px,1.6vw,25px)}.lunch-role-tab span{font-size:14px}.lunch-role-tab.active{background:#d4ebfc;border-color:#3888bd;box-shadow:inset 0 0 0 1px #3888bd}
+.lunch-help{font-size:clamp(15px,1.3vw,19px);margin:0}.lunch-roster .roster-choice span{min-height:clamp(42px,4.3vh,60px);font-size:clamp(22px,2vw,30px)}
 .sky-quick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-height:0}
 .sky-quick{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:5px;background:linear-gradient(145deg,#f5fbff,#e4f3ff);border:1.5px solid #a8cde6;border-radius:15px;box-shadow:0 3px 0 #bcdcee;padding:8px 12px;color:#285a81;font:inherit;font-size:clamp(15px,1.55vw,24px);cursor:pointer}
 .sky-quick:hover{background:#d5ecfc}.sky-symbol{font-size:clamp(24px,2.3vw,37px);color:#4f9bcc}.sky-arrow{font-size:25px;line-height:1}
