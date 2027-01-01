@@ -10,7 +10,7 @@ const LUNCH_ROLES={
  fruit:{label:"抬水果",key:"fruitSeats",count:2},
  cart:{label:"擦餐車",key:"cartSeats",count:1}
 };
-let examDisplayMode="single",selectedExamDate="";
+let examDisplayMode="single",selectedExamDate="",homeServiceMode="plus";
 const MAX_EXAM_DAYS=12,MAX_EXAMS_PER_DAY=8;
 let examTime={title:"考試計時",duration:40*60,remaining:40*60,end:0,running:false};
 // Legacy entries use their array index; new entries keep their actual period even across blank lessons.
@@ -54,7 +54,7 @@ function homeV5(){
  '<div class="sky-board-grid"><section class="sky-card schedule-card"><div class="sky-card-head"><h3>今日課表'+(b.scheduleExample?.[displayedDay]?'<small class="sky-sample">範例</small>':"")+'</h3><button class="sky-icon-btn private-only" data-action="skyScheduleEdit" aria-label="編輯課表">編輯</button></div><div class="sky-week">'+workDays.map((d,i)=>'<button data-action="skyDay:'+d+'" class="'+(displayedDay===d?"active":"")+'" aria-pressed="'+(displayedDay===d)+'">'+["一","二","三","四","五"][i]+'</button>').join("")+'</div><div class="sky-schedule">'+(tod.length?tod.slice(0,8).map((v,i)=>'<div class="sky-lesson"><span class="sky-period">'+(lessonIndex(v,i)+1)+'</span><strong>'+esc(v.subject)+'</strong><time>'+esc(v.time)+'</time></div>').join(""):'<div class="sky-empty">還沒有安排'+dayNames[displayedDay]+'課表。<button class="btn secondary private-only" data-action="skyScheduleEdit">新增課程</button></div>')+'</div></section>'+
  '<section class="sky-card sky-notices"><div class="sky-card-head"><h3>今日公告</h3><button class="sky-icon-btn private-only" data-action="skyAnnouncement">＋ 新增</button></div><div class="sky-ann-list">'+(notices.length?notices.slice(0,3).map((n)=>'<div class="sky-ann"><span aria-hidden="true">✦</span><div><strong>'+esc(n.title)+'</strong>'+(n.note?'<p>'+esc(n.note)+'</p>':"")+'</div><button class="sky-icon-btn private-only" data-action="skyAnnouncementEdit:'+esc(n.id)+'" aria-label="編輯公告">···</button></div>').join(""):'<div class="sky-empty">現在沒有公告</div>')+'</div>'+(notices.length>3?'<button class="btn secondary private-only" data-action="skyAllAnnouncements">查看全部 '+notices.length+' 則公告</button>':"")+'<div class="sky-card-head sky-rem-head"><h3>小提醒</h3><button class="sky-icon-btn" data-action="go:reminders">查看全部</button></div><div class="sky-rem-list">'+(activeReminders.length?activeReminders.slice(0,2).map(({category,x})=>'<div><strong>'+esc(x.title)+'</strong><span>'+esc(category)+' · '+(reminderTargets(x).filter(n=>!x.doneSeats.includes(n)).length||"待處理")+'</span></div>').join(""):'<span class="sky-empty small">沒有待處理的提醒</span>')+'</div></section>'+
  '<section class="sky-card sky-task-card"><div class="sky-card-head"><h3>班級任務</h3><button class="sky-icon-btn" data-action="go:tasks">打開任務看板</button></div><div class="sky-task-list">'+(tasks||'<div class="sky-empty">目前沒有任務</div>')+'</div><div class="sky-lunch-preview"><div class="sky-card-head"><h3>午餐服務小幫手</h3><button class="sky-icon-btn" data-action="skyLunch">選擇座號</button></div><div class="sky-lunch-roles">'+lunchRoleRows()+'</div></div></section></div>'+
- '<div class="sky-quick-grid">'+skyAction("401好夥伴","go:monsters","✿")+skyAction("學生抽籤","go:draw","✦")+skyAction("愛班服務","skyService","♥")+skyAction("提醒小幫手","skyGentle","☁")+skyAction("考試計時","go:examClock","◷")+'</div></section>';
+ homeServiceBoard()+'<div class="sky-quick-grid">'+skyAction("401好夥伴","go:monsters","✿")+skyAction("學生抽籤","go:draw","✦")+skyAction("提醒小幫手","skyGentle","☁")+skyAction("考試計時","go:examClock","◷")+'</div></section>';
 }
 function readScheduleFields(form){const f=new FormData(form),list=[];for(let i=0;i<8;i++){const subject=String(f.get("subject"+i)||"").trim(),time=String(f.get("time"+i)||"").trim();if(subject)list.push({subject,time,period:i+1})}return list}
 async function applyWeekLessonTimes(editDay,editedItems){
@@ -110,6 +110,18 @@ function lunchModal(role="meal"){
    if(!dirty||confirm("本項座號尚未儲存，確定要切換服務項目？"))lunchModal(key);
  };
  f.onsubmit=async e=>{e.preventDefault();const submit=$("#lunchSaveSelection");submit.disabled=true;if(!await setLunchSeats(selected(),role))refresh()};
+}
+// Home controls use the same service count map as the full dialog.
+function homeServiceBoard(){
+ const r=activeSeatNumbers(state),map=initBoard().service,total=r.reduce((sum,n)=>sum+Number(map[n]||0),0),cols=Math.max(1,Math.ceil(r.length/Math.ceil(Math.max(1,r.length)/20)));
+ const cells=r.map(n=>{const count=Number(map[n]||0);return '<button type="button" class="sky-home-service-seat '+(count>0?"has-service":"")+'" data-action="skyHomeService:'+n+'" aria-label="'+n+' 號，愛班服務 '+count+' 次，'+(homeServiceMode==="minus"?"扣回一次":"增加一次")+'"><strong>'+n+'</strong><small>'+count+' 次</small></button>'}).join("");
+ return '<section class="sky-card sky-home-service" data-many="'+(r.length>40)+'"><div class="sky-card-head"><div class="sky-service-title"><h3>愛班服務</h3><span>全班共 '+total+' 次</span></div><div class="sky-home-service-tools"><button type="button" class="sky-icon-btn '+(homeServiceMode==="plus"?"active":"")+'" data-action="skyHomeServiceMode:plus" aria-pressed="'+(homeServiceMode==="plus")+'">＋ 登記</button><button type="button" class="sky-icon-btn '+(homeServiceMode==="minus"?"active":"")+'" data-action="skyHomeServiceMode:minus" aria-pressed="'+(homeServiceMode==="minus")+'">− 扣回</button><button class="sky-icon-btn" data-action="skyService">完整紀錄</button></div></div><div class="sky-home-service-grid" style="--service-cols:'+cols+'">'+cells+'</div></section>';
+}
+async function updateHomeService(seat){
+ if(!activeSeatNumbers(state).includes(seat))return false;
+ const map=initBoard().service,count=Math.max(0,Number(map[seat]||0)),next=Math.max(0,count+(homeServiceMode==="minus"?-1:1));
+ if(next===count){toast(seat+" 號目前沒有可扣回的次數");return false}
+ if(await saveMutation(()=>map[seat]=next)){render();return true}return false;
 }
 function serviceModal(kind){
  let b=initBoard(),map=b[kind],title=kind==="service"?"愛班服務":"提醒小幫手";
@@ -219,10 +231,12 @@ handle=async function(action){
  case "skyAnnouncementDelete":if(!screenMode&&confirm("確定刪除這則公告？")&&await saveMutation(()=>b.announcements=b.announcements.filter(x=>x.id!==n))){closeModal();render()}return;
  case "skyAllAnnouncements":modal("全部公告",b.announcements.map(x=>'<div class="check-item"><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.note)+'</p></div>'+btn("編輯","skyAnnouncementEdit:"+x.id)+'</div>').join(""));return;
  case "skyLunch":lunchModal(n);return;
+ case "skyHomeServiceMode":if(["plus","minus"].includes(n)){homeServiceMode=n;render()}return;
+ case "skyHomeService":return updateHomeService(Number(n));
  case "skyService":serviceModal("service");return;
  case "skyGentle":serviceModal("gentleReminder");return;
- case "skyCounter":case "skyCounterMinus":if(["service","gentleReminder"].includes(n)&&activeSeatNumbers(state).includes(Number(k))&&await saveMutation(()=>b[n][k]=Math.max(0,Number(b[n][k]||0)+(a==="skyCounter"?1:-1))))serviceModal(n);return;
- case "skyCounterClear":if(["service","gentleReminder"].includes(n)&&confirm("清除這項計數？")&&await saveMutation(()=>b[n]={}))serviceModal(n);return;
+ case "skyCounter":case "skyCounterMinus":if(["service","gentleReminder"].includes(n)&&activeSeatNumbers(state).includes(Number(k))&&await saveMutation(()=>b[n][k]=Math.max(0,Number(b[n][k]||0)+(a==="skyCounter"?1:-1)))){if(view==="home"&&n==="service")render();serviceModal(n)}return;
+ case "skyCounterClear":if(["service","gentleReminder"].includes(n)&&confirm("清除這項計數？")&&await saveMutation(()=>b[n]={})){if(view==="home"&&n==="service")render();serviceModal(n)}return;
  case "skyExamMode":if(["single","regular"].includes(n)){examDisplayMode=n;if(n==="regular"){selectedExamDate="";selectedExamDate=regularExamDay()?.date||""}render()}return;
  case "skyExamNewDay":if(!screenMode)regularExamDayModal(false);return;
  case "skyExamEditDay":if(!screenMode&&regularExamDay())regularExamDayModal(true);return;

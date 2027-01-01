@@ -110,3 +110,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(min-width:1000px) and (min-height:620px) and (max-height:800px){.regular-exam-subject strong{font-size:clamp(20px,2vw,30px)}.regular-exam-subject time{font-size:clamp(14px,1.3vw,18px)}.exam-order{width:34px;font-size:22px}.regular-exam-row{gap:6px}.regular-exam-progress>strong{font-size:clamp(43px,7vh,67px)}.regular-exam-progress h3{font-size:clamp(22px,3.3vh,33px)}.regular-exam-progress p,.regular-exam-next{font-size:18px}.exam-analog{width:min(100%,clamp(140px,24vh,195px))}.exam-clock-mark{transform:translate(-50%,-50%) rotate(calc(var(--mark)*30deg)) translateY(calc(-1 * clamp(51px,9vh,75px))) rotate(calc(var(--mark)* -30deg));font-size:16px}}
 @media(max-width:850px){.regular-exam-grid{grid-template-columns:1fr}.regular-exam-time{grid-row:1}.regular-exam-row{min-height:54px}.regular-exam-editor-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr)}.regular-exam-editor-row .field:nth-child(2){grid-column:2/-1}.regular-exam-editor-row .field:nth-child(3){grid-column:2}}
+
+
+/* Direct home-page service strip. Keep the 401 roster visible without a modal. */
+.sky-dashboard{grid-template-rows:minmax(94px,.75fr) minmax(255px,2.6fr) auto minmax(43px,.43fr)}
+.sky-home-service{padding:clamp(7px,.65vw,12px) clamp(9px,1vw,17px);gap:4px;flex:none}
+.sky-home-service .sky-card-head{margin:0;gap:6px}
+.sky-service-title{display:flex;align-items:baseline;gap:9px;min-width:0;flex-wrap:wrap}
+.sky-service-title h3{font-size:clamp(21px,1.9vw,31px);white-space:nowrap}
+.sky-service-title>span{font-size:clamp(13px,1.1vw,17px);color:#446f8a;white-space:nowrap}
+.sky-home-service-tools{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.sky-home-service-tools .sky-icon-btn.active{color:#fff;background:#3c8bb9;border-color:#3c8bb9}
+.sky-home-service-grid{display:grid;grid-template-columns:repeat(var(--service-cols),minmax(0,1fr));gap:4px;min-width:0}
+.sky-home-service-seat{min-width:0;display:grid;justify-items:center;align-content:center;gap:2px;border:1px solid #c4ddec;border-radius:9px;background:#eff7fe;color:#315e80;font:inherit;padding:3px 2px;line-height:1.05;cursor:pointer;min-height:clamp(38px,5vh,52px)}
+.sky-home-service-seat strong{font-size:clamp(20px,2vw,30px);font-weight:750}
+.sky-home-service-seat small{font-size:clamp(11px,1.05vw,17px);color:#55768c;white-space:nowrap}
+.sky-home-service-seat.has-service{border-color:#a5d5bc;background:#e1f4e9;color:#28634c}
+.sky-home-service-seat.has-service small{color:#28634c}
+.sky-home-service-seat:hover{border-color:#3985b3}
+.sky-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:1051px) and (min-height:621px) and (max-height:800px){
+ .sky-dashboard{gap:7px;grid-template-rows:minmax(82px,.62fr) minmax(240px,2.5fr) auto minmax(40px,.36fr)}
+ .sky-hero{padding:6px 15px}.sky-welcome h2{font-size:clamp(30px,3.3vw,50px)}.sky-welcome p{font-size:17px;margin-top:2px}
+ .sky-clock span{font-size:clamp(40px,5vw,75px)}.sky-counters div{padding:5px 9px}
+ .sky-card{padding:8px}.sky-card-head{margin-bottom:4px}
+ .sky-home-service{padding:5px 9px}.sky-home-service .sky-card-head{margin-bottom:0}.sky-home-service-seat{min-height:37px;gap:1px}.sky-home-service-seat strong{font-size:clamp(19px,1.75vw,25px)}.sky-home-service-seat small{font-size:11px}
+ .sky-task-list{gap:5px}.sky-task{padding:5px 7px;gap:4px}.sky-lunch-preview{padding-top:5px;margin-top:5px}.sky-lunch-role{padding:3px 5px}.sky-lunch-roles{gap:3px}
+}
+@media(max-width:1050px),(max-height:620px){
+ .sky-dashboard{grid-template-rows:auto auto auto auto;min-height:0}
+ .sky-home-service-grid{grid-template-columns:repeat(auto-fit,minmax(45px,1fr))}
+}
+@media(max-width:760px){.sky-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sky-home-service{min-height:0}.sky-home-service .sky-card-head{flex-wrap:wrap}.sky-home-service-tools{justify-content:flex-start}.sky-home-service-grid{grid-template-columns:repeat(auto-fit,minmax(49px,1fr))}}
+@media(min-width:1051px) and (min-height:621px){.home-projector:has(.sky-home-service[data-many="true"]) .shell{height:auto;min-height:100dvh;overflow:visible}.home-projector:has(.sky-home-service[data-many="true"]) #main{overflow:visible}.sky-dashboard:has(.sky-home-service[data-many="true"]){min-height:710px}}
