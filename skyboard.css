@@ -143,3 +143,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(max-width:760px){.sky-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sky-home-service{min-height:0}.sky-home-service .sky-card-head{flex-wrap:wrap}.sky-home-service-tools{justify-content:flex-start}.sky-home-service-grid{grid-template-columns:repeat(auto-fit,minmax(49px,1fr))}}
 @media(min-width:1051px) and (min-height:621px){.home-projector:has(.sky-home-service[data-many="true"]) .shell{height:auto;min-height:100dvh;overflow:visible}.home-projector:has(.sky-home-service[data-many="true"]) #main{overflow:visible}.sky-dashboard:has(.sky-home-service[data-many="true"]){min-height:710px}}
+/* Keep both date and live time caption visible inside the shortened hero. */
+@media(min-width:1051px) and (min-height:621px){
+ .sky-hero{padding-block:clamp(6px,1vh,12px)}
+ .sky-kicker{display:block;font-size:clamp(12px,1.65vh,19px);line-height:1.1}
+ .sky-welcome h2{font-size:clamp(29px,5.1vh,64px);line-height:1.02}
+ .sky-welcome p{font-size:clamp(14px,2vh,23px);line-height:1.15;margin:4px 0 0}
+ .sky-clock span{font-size:clamp(38px,7.3vh,90px);line-height:1.02}
+ .sky-clock small{font-size:clamp(12px,1.7vh,20px);line-height:1.15}
+}
+@media(min-width:1051px) and (min-height:621px) and (max-height:800px){
+ .sky-dashboard{grid-template-rows:minmax(90px,.62fr) minmax(240px,2.5fr) auto minmax(40px,.36fr)}
+}
