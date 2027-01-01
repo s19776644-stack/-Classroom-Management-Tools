@@ -10,6 +10,8 @@ const LUNCH_ROLES={
  fruit:{label:"抬水果",key:"fruitSeats",count:2},
  cart:{label:"擦餐車",key:"cartSeats",count:1}
 };
+let examDisplayMode="single",selectedExamDate="";
+const MAX_EXAM_DAYS=12,MAX_EXAMS_PER_DAY=8;
 let examTime={title:"考試計時",duration:40*60,remaining:40*60,end:0,running:false};
 // Legacy entries use their array index; new entries keep their actual period even across blank lessons.
 function lessonIndex(item,i){return Number.isInteger(item?.period)&&item.period>=1&&item.period<=8?item.period-1:i}
@@ -36,6 +38,8 @@ function initBoard(){
  }
  b.lunch.signature=activeSeatNumbers(state).join(",");
  if(!b.service)b.service={};if(!b.gentleReminder)b.gentleReminder={};
+ if(!b.examPlan||!Array.isArray(b.examPlan.days))b.examPlan={days:[],clock:"digital"};
+ if(!["digital","analog"].includes(b.examPlan.clock))b.examPlan.clock="digital";
  return b;
 }
 function dateTaipei(){return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"long",day:"numeric",weekday:"long"}).format(new Date())}
@@ -113,17 +117,98 @@ function serviceModal(kind){
 }
 function remainingSeconds(){return Math.max(0,examTime.running?Math.ceil((examTime.end-Date.now())/1000):examTime.remaining)}
 function formatTimer(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+// Regular examinations are scheduled by date and Taipei wall-clock time.
+function examToday(now=Date.now()){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(now));
+ return ["year","month","day"].map(k=>parts.find(p=>p.type===k).value).join("-");
+}
+function isExamDate(date){
+ if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+ const t=Date.parse(date+"T00:00:00+08:00");return Number.isFinite(t)&&examToday(t)===date;
+}
+function isExamTime(t){return typeof t==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)}
+function examTimestamp(date,time){return Date.parse(date+"T"+time+":00+08:00")}
+function normalizeExams(items){
+ if(!Array.isArray(items)||!items.length||items.length>MAX_EXAMS_PER_DAY)return null;
+ if(items.some(x=>!x||typeof x.subject!=="string"||!x.subject.trim()||x.subject.trim().length>30||!isExamTime(x.start)||!isExamTime(x.end)||x.start>=x.end))return null;
+ const sorted=items.map(x=>({subject:x.subject.trim(),start:x.start,end:x.end})).sort((a,b)=>a.start.localeCompare(b.start));
+ return sorted.some((x,i)=>i>0&&x.start<sorted[i-1].end)?null:sorted;
+}
+function examDays(){return initBoard().examPlan.days.slice().sort((a,b)=>a.date.localeCompare(b.date))}
+function regularExamDay(now=Date.now()){
+ const days=examDays(),today=examToday(now);
+ return days.find(d=>d.date===selectedExamDate)||days.find(d=>d.date>=today)||days.at(-1)||null;
+}
+function examProgress(day,now=Date.now()){
+ if(!day)return {status:"尚未設定考試",subject:"—",next:"—",remaining:null,states:[]};
+ const rows=day.exams.map(e=>({...e,from:examTimestamp(day.date,e.start),to:examTimestamp(day.date,e.end)}));
+ const states=rows.map(e=>now<e.from?"waiting":now>=e.to?"done":"current");
+ const at=states.indexOf("current"),next=states.indexOf("waiting");
+ const upcoming=next>=0?rows[next]:null,active=at>=0?rows[at]:null;
+ if(active)return {status:"考試中・剩餘時間",subject:active.subject,next:upcoming?upcoming.subject+" "+upcoming.start:"今日最後一科",remaining:Math.max(0,Math.ceil((active.to-now)/1000)),states};
+ if(upcoming){
+   const sameDay=day.date===examToday(now),hasDone=states.includes("done");
+   return {status:sameDay?(hasDone?"休息時間・距下一科":"距考試開始"):"尚未開始",subject:upcoming.subject,next:upcoming.start+" 開始",remaining:sameDay?Math.max(0,Math.ceil((upcoming.from-now)/1000)):null,states};
+ }
+ return {status:"今日考試結束",subject:"辛苦了！",next:"—",remaining:0,states};
+}
+function regularCountdown(s){if(s===null)return "—";return s>=3600?String(Math.floor(s/3600)).padStart(2,"0")+":"+formatTimer(s%3600):formatTimer(s)}
+function examModeTabs(){return '<div class="exam-mode-tabs" aria-label="考試模式"><button class="btn '+(examDisplayMode==="single"?"":"secondary")+'" data-action="skyExamMode:single" aria-pressed="'+(examDisplayMode==="single")+'">單項計時</button><button class="btn '+(examDisplayMode==="regular"?"":"secondary")+'" data-action="skyExamMode:regular" aria-pressed="'+(examDisplayMode==="regular")+'">定期考試</button></div>'}
+function examClockFace(clock){
+ const time=clockTaipei(),[h,m,s]=time.split(":").map(Number),angles=[(h%12)*30+m*.5+s/120,m*6+s*.1,s*6];
+ if(clock==="digital")return '<div class="exam-real-digital" id="regularExamClock">'+time+'</div>';
+ return '<div class="exam-analog" role="img" id="regularAnalogFace" aria-label="現在時間 '+time+'">'+Array.from({length:12},(_,i)=>'<span class="exam-clock-mark" style="--mark:'+i+'">'+(i===0?12:i)+'</span>').join("")+angles.map((x,i)=>'<i class="exam-hand exam-hand-'+i+'" id="regularHand'+i+'" style="--angle:'+x+'deg"></i>').join("")+'<i class="exam-hub"></i></div><div class="exam-analog-digital" id="regularExamClock">'+time+'</div>';
+}
+const EXAM_ROW_TEXT={waiting:"待考",current:"考試中",done:"已結束"};
+function regularExamBoard(){
+ const plan=initBoard().examPlan,days=examDays(),day=regularExamDay(),progress=examProgress(day);
+ return '<section class="regular-exam-board"><div class="regular-exam-toolbar">'+examModeTabs()+'<div class="actions"><button class="btn secondary private-only" data-action="skyExamNewDay">＋ 新增考試日</button>'+(day?'<button class="btn secondary private-only" data-action="skyExamEditDay">編輯當日考程</button>':"")+'</div></div><div class="regular-exam-grid"><section class="regular-exam-schedule"><header><h2>定期考試順序</h2>'+(day?'<select id="regularExamDate" aria-label="選擇考試日期">'+days.map(d=>'<option value="'+esc(d.date)+'" '+(d.date===day.date?"selected":"")+'>'+esc(d.date.replaceAll("-","/"))+'</option>').join("")+'</select>':"")+'</header><div class="regular-exam-list">'+(day?day.exams.map((e,i)=>'<article id="regularExamRow'+i+'" class="regular-exam-row '+progress.states[i]+'"><span class="exam-order">'+(i+1)+'</span><div class="regular-exam-subject"><strong>'+esc(e.subject)+'</strong><time>'+e.start+'–'+e.end+'</time></div><span id="regularExamTag'+i+'" class="regular-exam-tag">'+EXAM_ROW_TEXT[progress.states[i]]+'</span></article>').join(""):'<div class="sky-empty">尚未設定考程。<button class="btn secondary private-only" data-action="skyExamNewDay">新增考試日</button></div>')+'</div></section><section class="regular-exam-time"><div class="regular-clock-head"><h2>現在時間</h2><div class="exam-clock-switch"><button class="sky-icon-btn '+(plan.clock==="digital"?"active":"")+'" data-action="skyExamClockType:digital" aria-pressed="'+(plan.clock==="digital")+'">電子鐘</button><button class="sky-icon-btn '+(plan.clock==="analog"?"active":"")+'" data-action="skyExamClockType:analog" aria-pressed="'+(plan.clock==="analog")+'">指針鐘</button></div></div><div class="regular-clock-face">'+examClockFace(plan.clock)+'</div><div class="regular-exam-progress"><p id="regularExamStatus">'+progress.status+'</p><h3 id="regularExamSubject">'+esc(progress.subject)+'</h3><strong id="regularExamCountdown">'+regularCountdown(progress.remaining)+'</strong><div class="regular-exam-next">下個時段：<span id="regularExamNext">'+esc(progress.next)+'</span></div></div></section></div></section>';
+}
 function examClockBoard(){
- return '<section class="exam-clock-board"><div class="exam-clock-card"><div class="sky-card-head"><h2>'+esc(examTime.title)+'</h2><button class="btn secondary private-only" data-action="skyExamSetup">設定考試</button></div><div class="exam-dial"><span id="examRemaining">'+formatTimer(remainingSeconds())+'</span><p id="examStatus">'+(examTime.running?"計時中":remainingSeconds()===0?"時間到":"準備開始")+'</p></div><div class="actions exam-actions">'+btn(examTime.running?"暫停":"開始／繼續","skyExamToggle","")+btn("重新計時","skyExamReset","secondary")+'</div></div></section>';
+ if(examDisplayMode==="regular")return regularExamBoard();
+ return '<section class="exam-clock-board">'+examModeTabs()+'<div class="exam-clock-card"><div class="sky-card-head"><h2>'+esc(examTime.title)+'</h2><button class="btn secondary private-only" data-action="skyExamSetup">設定考試</button></div><div class="exam-dial"><span id="examRemaining">'+formatTimer(remainingSeconds())+'</span><p id="examStatus">'+(examTime.running?"計時中":remainingSeconds()===0?"時間到":"準備開始")+'</p></div><div class="actions exam-actions">'+btn(examTime.running?"暫停":"開始／繼續","skyExamToggle","")+btn("重新計時","skyExamReset","secondary")+'</div></div></section>';
+}
+async function saveRegularExamDay(date,items,editingDate=""){
+ if(screenMode||saving)return false;
+ const exams=normalizeExams(items),plan=initBoard().examPlan;
+ if(!isExamDate(date)||!exams){toast("請填寫有效日期、科目及開始／結束時間；各科時間不能重疊。");return false}
+ if(plan.days.some(d=>d.date===date&&date!==editingDate)){toast("這個日期已設定，請先選取該日並編輯。");return false}
+ if(!editingDate&&plan.days.length>=MAX_EXAM_DAYS){toast("最多可設定 "+MAX_EXAM_DAYS+" 個考試日。");return false}
+ if(editingDate&&!plan.days.some(d=>d.date===editingDate))return false;
+ if(await saveMutation(()=>{plan.days=plan.days.filter(d=>d.date!==editingDate).concat({date,exams}).sort((a,b)=>a.date.localeCompare(b.date))})){
+   selectedExamDate=date;examDisplayMode="regular";closeModal();render();toast("考試順序已儲存");return true
+ }return false;
+}
+async function deleteRegularExamDay(date){
+ if(screenMode||saving||!examDays().some(d=>d.date===date)||!confirm("確定刪除 "+date+" 的考程？"))return false;
+ if(await saveMutation(()=>initBoard().examPlan.days=examDays().filter(d=>d.date!==date))){selectedExamDate="";closeModal();render();toast("當日考程已刪除");return true}return false;
+}
+function regularExamDayModal(editing=false){
+ const day=editing?regularExamDay():null,existing=day?.exams||[],date=day?.date||examToday();
+ modal(day?"編輯當日考程":"新增考試日",'<form id="regularExamForm" class="form-stack">'+field("考試日期",'<input type="date" name="examDate" required value="'+esc(date)+'">')+'<p class="muted">可填寫最多 8 科，依開始時間自動排列。空白科目不列入考程，時間可自行修改。</p><div class="regular-exam-editor">'+Array.from({length:MAX_EXAMS_PER_DAY},(_,i)=>{const e=existing[i],defaults=(defaultLessonTimes[i]||"16:00–16:40").split("–");return '<div class="regular-exam-editor-row"><span class="sky-period">'+(i+1)+'</span>'+field("科目",'<input name="examSubject'+i+'" maxlength="30" value="'+esc(e?.subject||"")+'" placeholder="例：國語">')+field("開始",'<input type="time" name="examStart'+i+'" value="'+esc(e?.start||defaults[0])+'">')+field("結束",'<input type="time" name="examEnd'+i+'" value="'+esc(e?.end||defaults[1])+'">')+'</div>'}).join("")+'</div><div class="actions"><button class="btn" id="regularExamSave">儲存考程</button>'+(day?'<button type="button" class="btn danger" id="regularExamDelete">刪除當日考程</button>':"")+'</div></form>');
+ const f=$("#regularExamForm");if(day)$("#regularExamDelete").onclick=()=>deleteRegularExamDay(day.date);
+ f.onsubmit=async e=>{e.preventDefault();const data=new FormData(f),items=[];for(let i=0;i<MAX_EXAMS_PER_DAY;i++){const subject=String(data.get("examSubject"+i)||"").trim();if(subject)items.push({subject,start:String(data.get("examStart"+i)||""),end:String(data.get("examEnd"+i)||"")})}
+ const submit=$("#regularExamSave");submit.disabled=true;if(!await saveRegularExamDay(String(data.get("examDate")||""),items,day?.date||""))submit.disabled=false;};
+}
+function updateRegularExam(){
+ const now=Date.now(),day=regularExamDay(now),p=examProgress(day,now);
+ const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};
+ set("#regularExamStatus",p.status);set("#regularExamSubject",p.subject);set("#regularExamCountdown",regularCountdown(p.remaining));set("#regularExamNext",p.next);
+ p.states.forEach((state,i)=>{const row=$("#regularExamRow"+i);if(row)for(const cls of Object.keys(EXAM_ROW_TEXT))row.classList.toggle(cls,state===cls);set("#regularExamTag"+i,EXAM_ROW_TEXT[state])});
+ const time=clockTaipei(),[h,m,s]=time.split(":").map(Number),angles=[(h%12)*30+m*.5+s/120,m*6+s*.1,s*6];
+ set("#regularExamClock",time);const face=$("#regularAnalogFace");if(face?.setAttribute)face.setAttribute("aria-label","現在時間 "+time);
+ angles.forEach((a,i)=>{const el=$("#regularHand"+i);if(el?.style)el.style.setProperty("--angle",a+"deg")});
 }
 function updateExamClock(){
- let sec=remainingSeconds(),x=$("#examRemaining"),status=$("#examStatus");
- if(examTime.running&&sec===0){examTime.running=false;examTime.remaining=0;if(view==="examClock")render();return}
+ const sec=remainingSeconds();
+ if(examTime.running&&sec===0){examTime.running=false;examTime.remaining=0;if(view==="examClock"&&examDisplayMode==="single"){render();return}}
+ if(view==="examClock"&&examDisplayMode==="regular"){updateRegularExam();return}
+ const x=$("#examRemaining"),status=$("#examStatus");
  if(x)x.textContent=formatTimer(sec);if(status)status.textContent=examTime.running?"計時中":sec===0?"時間到":"準備開始";
 }
 views.examClock="考試計時";
 renderers.home=homeV5;renderers.examClock=examClockBoard;
-render=function(){initBoard();v4Render();document.body.classList.toggle("exam-clock-page",view==="examClock");updateClock();if(view==="examClock")updateExamClock()};
+render=function(){initBoard();v4Render();document.body.classList.toggle("exam-clock-page",view==="examClock");document.body.classList.toggle("exam-regular-page",view==="examClock"&&examDisplayMode==="regular");updateClock();if(view==="examClock"){const dateSelect=$("#regularExamDate");if(dateSelect)dateSelect.onchange=()=>{selectedExamDate=dateSelect.value;render()};updateExamClock()}};
 handle=async function(action){
  let [a,n,k]=action.split(":");let b=initBoard();
  switch(a){
@@ -138,6 +223,10 @@ handle=async function(action){
  case "skyGentle":serviceModal("gentleReminder");return;
  case "skyCounter":case "skyCounterMinus":if(["service","gentleReminder"].includes(n)&&activeSeatNumbers(state).includes(Number(k))&&await saveMutation(()=>b[n][k]=Math.max(0,Number(b[n][k]||0)+(a==="skyCounter"?1:-1))))serviceModal(n);return;
  case "skyCounterClear":if(["service","gentleReminder"].includes(n)&&confirm("清除這項計數？")&&await saveMutation(()=>b[n]={}))serviceModal(n);return;
+ case "skyExamMode":if(["single","regular"].includes(n)){examDisplayMode=n;if(n==="regular"){selectedExamDate="";selectedExamDate=regularExamDay()?.date||""}render()}return;
+ case "skyExamNewDay":if(!screenMode)regularExamDayModal(false);return;
+ case "skyExamEditDay":if(!screenMode&&regularExamDay())regularExamDayModal(true);return;
+ case "skyExamClockType":if(["digital","analog"].includes(n)&&await saveMutation(()=>b.examPlan.clock=n))render();return;
  case "skyExamSetup":if(screenMode)return;formModal("設定考試計時",field("考試名稱",'<input name="title" required maxlength="50" value="'+esc(examTime.title)+'">')+field("分鐘數",'<input name="minutes" type="number" min="1" max="240" required value="'+Math.ceil(examTime.duration/60)+'">'),async f=>{let m=Number(f.get("minutes"));if(!Number.isInteger(m)||m<1||m>240)return false;examTime={title:String(f.get("title")).trim()||"考試計時",duration:m*60,remaining:m*60,end:0,running:false};render();return true});return;
  case "skyExamToggle":if(examTime.running){examTime.remaining=remainingSeconds();examTime.running=false}else if(examTime.remaining>0){examTime.end=Date.now()+examTime.remaining*1000;examTime.running=true}render();return;
  case "skyExamReset":examTime.remaining=examTime.duration;examTime.running=false;render();return;
